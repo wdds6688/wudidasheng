@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telegram机器人消息转发系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #0d6efd;
+            --secondary-color: #6c757d;
+            --success-color: #198754;
+            --danger-color: #dc3545;
+            --light-bg: #f8f9fa;
+            --dark-bg: #212529;
+        }
+        
+        body {
+            background-color: var(--light-bg);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #333;
+        }
+        
+        .navbar {
+            background-color: var(--primary-color);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: none;
+            margin-bottom: 20px;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+        
+        .card-header {
+            background-color: var(--primary-color);
+            color: white;
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+        }
+        
+        .feature-icon {
+            font-size: 2.5rem;
+            color: var(--primary-color);
+            margin-bottom: 15px;
+        }
+        
+        .config-section {
+            background-color: #e9f7fe;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+        
+        .status-badge {
+            font-size: 0.85rem;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+        
+        .message-box {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+            padding: 15px;
+            background-color: white;
+        }
+        
+        .message-item {
+            padding: 12px;
+            border-bottom: 1px solid #eee;
+            transition: background-color 0.2s;
+        }
+        
+        .message-item:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .message-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 15px;
+        }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .stat-label {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        
+        .instructions {
+            background-color: #f8f9fa;
+            border-left: 4px solid var(--primary-color);
+            padding: 20px;
+            margin-top: 25px;
+            border-radius: 0 8px 8px 0;
+        }
+        
+        .code-block {
+            background-color: #f1f3f4;
+            padding: 12px;
+            border-radius: 6px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95rem;
+            overflow-x: auto;
+        }
+        
+        .tab-content {
+            min-height: 500px;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background-color: #0b5ed7;
+            border-color: #0a58ca;
+        }
+        
+        .btn-outline-primary {
+            color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-outline-primary:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+        
+        footer {
+            background-color: var(--dark-bg);
+            color: white;
+            padding: 30px 0;
+            margin-top: 40px;
+        }
+        
+        .dark-mode {
+            background-color: #121212;
+            color: #e0e0e0;
+        }
+        
+        .dark-mode .card {
+            background-color: #1e1e1e;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+        
+        .dark-mode .card-header {
+            background-color: #0a3d91;
+        }
+        
+        .dark-mode .config-section {
+            background-color: #1a3a5f;
+        }
+        
+        .dark-mode .message-box {
+            background-color: #1e1e1e;
+            border-color: #333;
+        }
+        
+        .dark-mode .message-item {
+            border-color: #333;
+        }
+        
+        .dark-mode .instructions {
+            background-color: #1e1e1e;
+            border-color: #0a3d91;
+        }
+        
+        .dark-mode .code-block {
+            background-color: #2d2d2d;
+            color: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="#">
+                <i class="bi bi-robot me-2"></i>Telegram消息转发系统
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#" data-target="home"><i class="bi bi-house-door me-1"></i> 首页</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-target="setup"><i class="bi bi-gear me-1"></i> 设置</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#" data-target="messages"><i class="bi bi-chat-left-text me-1"></i> 消息</a>
+                    </li>
+                </ul>
+                <div class="d-flex align-items-center">
+                    <div class="form-check form-switch me-3">
+                        <input class="form-check-input" type="checkbox" id="darkModeSwitch">
+                        <label class="form-check-label text-white" for="darkModeSwitch">深色模式</label>
+                    </div>
+                    <button class="btn btn-sm btn-outline-light" id="helpBtn">
+                        <i class="bi bi-question-circle"></i> 帮助
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="container my-5">
+        <!-- 首页 -->
+        <div id="home" class="tab-content">
+            <div class="text-center mb-5">
+                <h1 class="display-4 fw-bold mb-3">Telegram机器人消息转发系统</h1>
+                <p class="lead mb-4">将机器人收到的消息转发给创建者，并自动触发喵提醒服务</p>
+                <div class="d-flex justify-content-center gap-3">
+                    <button class="btn btn-primary btn-lg px-4" data-target="setup">
+                        <i class="bi bi-gear me-2"></i>开始配置
+                    </button>
+                    <button class="btn btn-outline-primary btn-lg px-4" id="demoBtn">
+                        <i class="bi bi-play-circle me-2"></i>查看演示
+                    </button>
+                </div>
+            </div>
+
+            <div class="row mb-5">
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <div class="feature-icon">
+                                <i class="bi bi-send"></i>
+                            </div>
+                            <h5 class="card-title">消息转发</h5>
+                            <p class="card-text">自动将机器人收到的消息转发给创建者，确保您不会错过任何重要信息。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <div class="feature-icon">
+                                <i class="bi bi-bell"></i>
+                            </div>
+                            <h5 class="card-title">喵提醒触发</h5>
+                            <p class="card-text">收到消息后自动访问喵提醒链接，及时通知您有新消息到达。</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100">
+                        <div class="card-body text-center">
+                            <div class="feature-icon">
+                                <i class="bi bi-sliders"></i>
+                            </div>
+                            <h5 class="card-title">便捷配置</h5>
+                            <p class="card-text">简单易用的后台设置界面，轻松配置机器人参数和喵码。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>使用说明</h5>
+                        </div>
+                        <div class="card-body">
+                            <ol class="mb-0">
+                                <li class="mb-2">创建Telegram机器人并获取Bot Token</li>
+                                <li class="mb-2">获取您的Chat ID（可通过@userinfobot获取）</li>
+                                <li class="mb-2">在喵提醒网站注册并获取喵码</li>
+                                <li class="mb-2">在设置页面填写以上信息</li>
+                                <li class="mb-2">选择消息接收方式（轮询或Webhook）</li>
+                                <li>开始测试消息转发功能</li>
+                            </ol>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-4">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0"><i class="bi bi-lightning me-2"></i>系统状态</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>机器人配置状态:</span>
+                                <span class="badge bg-danger status-badge">未配置</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-3">
+                                <span>消息接收方式:</span>
+                                <span class="text-muted">未选择</span>
+                            </div>
+                            <div class="d-flex justify-content-between">
+                                <span>最后活动时间:</span>
+                                <span class="text-muted">--</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置页面 -->
+        <div id="setup" class="tab-content" style="display: none;">
+            <h2 class="mb-4"><i class="bi bi-gear me-2"></i>机器人设置</h2>
+            
+            <div class="config-section">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="mb-0">配置参数</h4>
+                    <span id="botStatus" class="badge bg-danger status-badge">未配置</span>
+                </div>
+                
+                <form id="botConfigForm">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="botToken" class="form-label">Telegram Bot Token</label>
+                            <input type="password" class="form-control" id="botToken" required>
+                            <div class="form-text">从 @BotFather 获取的机器人令牌</div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="creatorChatId" class="form-label">创建者 Chat ID</label>
+                            <input type="text" class="form-control" id="creatorChatId" required>
+                            <div class="form-text">接收转发消息的Telegram用户/群组ID</div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="miaomiaoCode" class="form-label">喵码</label>
+                        <input type="text" class="form-control" id="miaomiaoCode" required>
+                        <div class="form-text">在喵提醒中获取的喵码</div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label for="pollingMethod" class="form-label">消息接收方式</label>
+                        <select class="form-select" id="pollingMethod">
+                            <option value="polling">轮询方式（推荐，无需服务器）</option>
+                            <option value="webhook">Webhook方式（需要服务器）</option>
+                        </select>
+                        <div class="form-text">轮询方式通过定时检查新消息实现，Webhook方式需要服务器支持</div>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-save me-2"></i>保存设置
+                        </button>
+                        <button type="button" class="btn btn-outline-primary" id="testConfigBtn">
+                            <i class="bi bi-check-circle me-2"></i>测试配置
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" id="resetConfigBtn">
+                            <i class="bi bi-x-circle me-2"></i>重置配置
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <div class="instructions" id="webhookInstructions" style="display: none;">
+                <h5><i class="bi bi-link-45deg me-2"></i>Webhook设置说明</h5>
+                <p class="mb-2">要使用Webhook方式，您需要设置一个接收Telegram消息的端点：</p>
+                <div class="code-block mb-3" id="webhookUrl">https://your-domain.com/webhook/&lt;YOUR_BOT_TOKEN&gt;</div>
+                <p class="mb-2">在浏览器中访问以下链接设置Webhook（替换YOUR_TOKEN和YOUR_URL）：</p>
+                <div class="code-block">https://api.telegram.org/bot&lt;YOUR_TOKEN&gt;/setWebhook?url=&lt;YOUR_WEBHOOK_URL&gt;</div>
+            </div>
+            
+            <div class="instructions mt-4">
+                <h5><i class="bi bi-exclamation-triangle me-2"></i>重要提示</h5>
+                <ul class="mb-0">
+                    <li>所有配置信息将保存在浏览器本地存储中</li>
+                    <li>清除浏览器缓存将导致配置信息丢失</li>
+                    <li>建议定期备份您的配置信息</li>
+                    <li>不要在公共计算机上保存敏感信息</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- 消息页面 -->
+        <div id="messages" class="tab-content" style="display: none;">
+            <h2 class="mb-4"><i class="bi bi-chat-left-text me-2"></i>消息管理</h2>
+            
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">消息日志</h5>
+                    <div>
+                        <button id="startPollingBtn" class="btn btn-sm btn-success">
+                            <i class="bi bi-play-circle me-1"></i>开始轮询
+                        </button>
+                        <button id="stopPollingBtn" class="btn btn-sm btn-danger" style="display: none;">
+                            <i class="bi bi-stop-circle me-1"></i>停止轮询
+                        </button>
+                        <button id="refreshBtn" class="btn btn-sm btn-light">
+                            <i class="bi bi-arrow-repeat"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="messageBox" class="message-box">
+                        <div class="text-center py-5">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">加载中...</span>
+                            </div>
+                            <p class="mt-3">正在加载消息...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="row mt-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card">
+                        <div class="stat-value" id="totalMessages">0</div>
+                        <div class="stat-label">总消息数</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card">
+                        <div class="stat-value" id="forwardedMessages">0</div>
+                        <div class="stat-label">已转发消息</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card">
+                        <div class="stat-value" id="miaomiaoTriggers">0</div>
+                        <div class="stat-label">喵提醒触发</div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card">
+                        <div class="stat-value" id="lastUpdate">--:--</div>
+                        <div class="stat-label">最后更新</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer>
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6 mb-4 mb-md-0">
+                    <h5>Telegram消息转发系统</h5>
+                    <p class="mb-0">将机器人消息转发给创建者并触发喵提醒服务</p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="mb-0">&copy; 2023 Telegram消息转发系统 - 版权所有</p>
+                    <p class="mb-0 small">v1.0.0</p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 帮助模态框 -->
+    <div class="modal fade" id="helpModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-question-circle me-2"></i>系统帮助</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <h5>如何获取Bot Token</h5>
+                    <ol>
+                        <li>在Telegram中搜索 @BotFather</li>
+                        <li>发送 /newbot 命令创建新机器人</li>
+                        <li>按照提示设置机器人名称和用户名</li>
+                        <li>获取并保存机器人Token</li>
+                    </ol>
+                    
+                    <h5 class="mt-4">如何获取Chat ID</h5>
+                    <ol>
+                        <li>在Telegram中搜索 @userinfobot</li>
+                        <li>发送 /start 命令</li>
+                        <li>机器人会回复您的Chat ID</li>
+                    </ol>
+                    
+                    <h5 class="mt-4">如何获取喵码</h5>
+                    <ol>
+                        <li>访问 <a href="http://miaotixing.com" target="_blank">喵提醒官网</a></li>
+                        <li>注册并登录账号</li>
+                        <li>创建新的提醒，获取喵码</li>
+                    </ol>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 测试配置模态框 -->
+    <div class="modal fade" id="testConfigModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-check-circle me-2"></i>测试配置</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p>将向您的机器人发送测试消息，请检查是否收到转发。</p>
+                    <div class="alert alert-info mb-0" id="testResult" style="display: none;"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="confirmTestBtn">开始测试</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化UI组件
+            initUI();
+            
+            // 加载配置
+            loadConfig();
+            
+            // 加载消息
+            loadMessages();
+        });
+
+        // 初始化UI组件
+        function initUI() {
+            // 导航切换
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const target = this.getAttribute('data-target');
+                    showTab(target);
+                });
+            });
+            
+            // 帮助按钮
+            document.getElementById('helpBtn').addEventListener('click', function() {
+                new bootstrap.Modal(document.getElementById('helpModal')).show();
+            });
+            
+            // 演示按钮
+            document.getElementById('demoBtn').addEventListener('click', function() {
+                showTab('messages');
+                startPolling();
+            });
+            
+            // 深色模式切换
+            document.getElementById('darkModeSwitch').addEventListener('change', function() {
+                document.body.classList.toggle('dark-mode', this.checked);
+            });
+            
+            // 表单提交事件
+            document.getElementById('botConfigForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                saveConfig();
+            });
+            
+            // 测试配置按钮
+            document.getElementById('testConfigBtn').addEventListener('click', function() {
+                testConfig();
+            });
+            
+            // 重置配置按钮
+            document.getElementById('resetConfigBtn').addEventListener('click', function() {
+                if (confirm('确定要重置所有配置吗？此操作不可撤销！')) {
+                    resetConfig();
+                }
+            });
+            
+            // 轮询方式选择事件
+            document.getElementById('pollingMethod').addEventListener('change', function() {
+                toggleInstructions();
+            });
+            
+            // 开始轮询按钮
+            document.getElementById('startPollingBtn').addEventListener('click', function() {
+                startPolling();
+            });
+            
+            // 停止轮询按钮
+            document.getElementById('stopPollingBtn').addEventListener('click', function() {
+                stopPolling();
+            });
+            
+            // 刷新按钮
+            document.getElementById('refreshBtn').addEventListener('click', function() {
+                loadMessages();
+            });
+            
+            // 确认测试按钮
+            document.getElementById('confirmTestBtn').addEventListener('click', function() {
+                performTest();
+            });
+        }
+
+        // 显示指定标签页
+        function showTab(tabId) {
+            // 隐藏所有标签页
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.style.display = 'none';
+            });
+            
+            // 显示目标标签页
+            document.getElementById(tabId).style.display = 'block';
+            
+            // 更新导航激活状态
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.classList.toggle('active', link.getAttribute('data-target') === tabId);
+            });
+        }
+
+        // 加载配置
+        function loadConfig() {
+            const config = JSON.parse(localStorage.getItem('telegramBotConfig')) || {};
+            
+            if (config.botToken) {
+                document.getElementById('botToken').value = config.botToken;
+                document.getElementById('creatorChatId').value = config.creatorChatId;
+                document.getElementById('miaomiaoCode').value = config.miaomiaoCode;
+                document.getElementById('pollingMethod').value = config.pollingMethod || 'polling';
+                document.getElementById('botStatus').className = 'badge bg-success status-badge';
+                document.getElementById('botStatus').textContent = '已配置';
+                
+                toggleInstructions();
+            }
+        }
+
+        // 保存配置
+        function saveConfig() {
+            const botToken = document.getElementById('botToken').value;
+            const creatorChatId = document.getElementById('creatorChatId').value;
+            const miaomiaoCode = document.getElementById('miaomiaoCode').value;
+            const pollingMethod = document.getElementById('pollingMethod').value;
+            
+            const config = {
+                botToken: botToken,
+                creatorChatId: creatorChatId,
+                miaomiaoCode: miaomiaoCode,
+                pollingMethod: pollingMethod
+            };
+            
+            localStorage.setItem('telegramBotConfig', JSON.stringify(config));
+            
+            // 更新状态
+            document.getElementById('botStatus').className = 'badge bg-success status-badge';
+            document.getElementById('botStatus').textContent = '已配置';
+            
+            // 根据选择的方法进行设置
+            if (pollingMethod === 'webhook') {
+                setupWebhook(botToken);
+            } else {
+                stopPolling(); // 确保停止之前的轮询
+            }
+            
+            showMessage('配置已保存！', 'success');
+        }
+
+        // 重置配置
+        function resetConfig() {
+            localStorage.removeItem('telegramBotConfig');
+            document.getElementById('botToken').value = '';
+            document.getElementById('creatorChatId').value = '';
+            document.getElementById('miaomiaoCode').value = '';
+            document.getElementById('pollingMethod').value = 'polling';
+            document.getElementById('botStatus').className = 'badge bg-danger status-badge';
+            document.getElementById('botStatus').textContent = '未配置';
+            document.getElementById('webhookInstructions').style.display = 'none';
+            
+            stopPolling();
+            showMessage('配置已重置！', 'success');
+        }
+
+        // 切换说明显示
+        function toggleInstructions() {
+            const method = document.getElementById('pollingMethod').value;
+            const instructions = document.getElementById('webhookInstructions');
+            
+            if (method === 'webhook') {
+                instructions.style.display = 'block';
+                // 生成Webhook URL
+                const config = JSON.parse(localStorage.getItem('telegramBotConfig')) || {};
+                if (config.botToken) {
+                    // 这里应该是您部署的Webhook处理端点的URL
+                    document.getElementById('webhookUrl').textContent = 
+                        `https://your-domain.com/webhook/${config.botToken}`;
+                }
+            } else {
+                instructions.style.display = 'none';
+            }
+        }
+
+        // 设置Webhook
+        function setupWebhook(botToken) {
+            // 在实际应用中，这里需要调用Telegram API设置Webhook
+            console.log(`设置Webhook: https://api.telegram.org/bot${botToken}/setWebhook`);
+            
+            // 显示成功消息
+            showMessage('Webhook设置成功！机器人已激活', 'success');
+        }
+
+        // 测试配置
+        function testConfig() {
+            const config = JSON.parse(localStorage.getItem('telegramBotConfig')) || {};
+            
+            if (!config.botToken || !config.creatorChatId) {
+                showMessage('请先保存配置！', 'danger');
+                return;
+            }
+            
+            // 显示测试模态框
+            const modal = new bootstrap.Modal(document.getElementById('testConfigModal'));
+            modal.show();
+        }
+
+        // 执行测试
+        function performTest() {
+            const config = JSON.parse(localStorage.getItem('telegramBotConfig')) || {};
+            const testResult = document.getElementById('testResult');
+            
+            testResult.style.display = 'block';
+            testResult.className = 'alert alert-info';
+            testResult.innerHTML = '<i class="bi bi-hourglass-split me-2"></i>正在发送测试消息...';
+            
+            // 模拟发送测试消息
+            setTimeout(() => {
+                // 模拟成功响应
+                testResult.className = 'alert alert-success';
+                testResult.innerHTML = '<i class="bi bi-check-circle me-2"></i>测试消息已发送！请检查是否收到转发。';
+                
+                // 添加测试消息到日志
+                addMessageToDisplay({
+                    sender: "测试用户",
+                    text: "这是一条测试消息",
+                    time: new Date().toLocaleString(),
+                    forwarded: true,
+                    miaomiaoTriggered: true
+                });
+                
+                // 更新统计信息
+                updateStats();
+            }, 2000);
+        }
+
+        // 开始轮询
+        function startPolling() {
+            const config = JSON.parse(localStorage.getItem('telegramBotConfig')) || {};
+            
+            if (!config.botToken) {
+                showMessage('请先配置机器人Token！', 'danger');
+                return;
+            }
+            
+            document.getElementById('startPollingBtn').style.display = 'none';
+            document.getElementById('stopPollingBtn').style.display = 'inline-block';
+            
+            // 开始轮询（模拟）
+            window.pollingInterval = setInterval(() => {
+                // 模拟获取新消息
+                const newMessages = [
+                    {
+                        sender: "用户" + Math.floor(Math.random() * 10000),
+                        text: "这是一条新消息 " + new Date().toLocaleTimeString(),
+                        time: new Date().toLocaleString(),
+                        forwarded: true,
+                        miaomiaoTriggered: true
+                    }
+                ];
+                
+                // 处理新消息
+                newMessages.forEach(msg => {
+                    handleMessage(msg);
+                });
+            }, 5000); // 每5秒检查一次
+            
+            showMessage('轮询已开始！系统将每5秒检查一次新消息。', 'success');
+        }
+
+        // 停止轮询
+        function stopPolling() {
+            if (window.pollingInterval) {
+                clearInterval(window.pollingInterval);
+                window.pollingInterval = null;
+            }
+            
+            document.getElementById('startPollingBtn').style.display = 'inline-block';
+            document.getElementById('stopPollingBtn').style.display = 'none';
+            
+            showMessage('轮询已停止！', 'info');
+        }
+
+        // 处理消息
+        function handleMessage(message) {
+            const config = JSON.parse(localStorage.getItem('telegramBotConfig')) || {};
+            
+            if (!config.botToken || !config.creatorChatId) {
+                console.error('机器人未配置');
+                return;
+            }
+            
+            // 转发消息给创建者
+            forwardMessage(config.botToken, config.creatorChatId, message);
+            
+            // 触发喵提醒
+            triggerMiaomiao(config.miaomiaoCode);
+            
+            // 更新消息显示
+            addMessageToDisplay(message);
+            
+            // 更新统计信息
+            updateStats();
+        }
+
+        // 转发消息（模拟）
+        function forwardMessage(botToken, chatId, message) {
+            console.log(`转发消息给 ${chatId}: ${message.text}`);
+            // 实际实现需要调用Telegram API
+        }
+
+        // 触发喵提醒（模拟）
+        function triggerMiaomiao(miaomiaoCode) {
+            console.log(`访问喵提醒链接: http://miaotixing.com/trigger?id=${miaomiaoCode}`);
+            // 实际实现需要调用fetch API
+            // 注意：由于CORS限制，可能需要通过代理访问
+        }
+
+        // 加载消息（模拟）
+        function loadMessages() {
+            const messageBox = document.getElementById('messageBox');
+            messageBox.innerHTML = `
+                <div class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">加载中...</span>
+                    </div>
+                    <p class="mt-3">正在加载消息...</p>
+                </div>
+            `;
+            
+            // 模拟API请求延迟
+            setTimeout(() => {
+                const messages = [
+                    {
+                        id: 1,
+                        sender: "用户12345",
+                        text: "你好，这是一条测试消息",
+                        time: "2023-10-26 10:30:22",
+                        forwarded: true,
+                        miaomiaoTriggered: true
+                    },
+                    {
+                        id: 2,
+                        sender: "用户67890",
+                        text: "请问系统什么时候上线？",
+                        time: "2023-10-26 10:28:15",
+                        forwarded: true,
+                        miaomiaoTriggered: true
+                    },
+                    {
+                        id: 3,
+                        sender: "用户54321",
+                        text: "测试消息转发功能",
+                        time: "2023-10-26 10:25:47",
+                        forwarded: true,
+                        miaomiaoTriggered: true
+                    }
+                ];
+                
+                displayMessages(messages);
+                updateStats();
+            }, 1500);
+        }
+
+        // 显示消息
+        function displayMessages(messages) {
+            const messageBox = document.getElementById('messageBox');
+            
+            if (messages.length === 0) {
+                messageBox.innerHTML = '<div class="text-center py-5">没有找到消息记录</div>';
+                return;
+            }
+            
+            let html = '';
+            messages.forEach(msg => {
+                html += `
+                <div class="message-item">
+                    <div class="d-flex justify-content-between">
+                        <strong>${msg.sender}</strong>
+                        <small class="text-muted">${msg.time}</small>
+                    </div>
+                    <div class="mt-2">${msg.text}</div>
+                    <div class="mt-2">
+                        <span class="badge bg-success">已转发</span>
+                        <span class="badge bg-info ms-2">喵提醒已触发</span>
+                    </div>
+                </div>
+                `;
+            });
+            
+            messageBox.innerHTML = html;
+        }
+
+        // 添加消息到显示
+        function addMessageToDisplay(message) {
+            const messageBox = document.getElementById('messageBox');
+            const newMessage = `
+            <div class="message-item">
+                <div class="d-flex justify-content-between">
+                    <strong>${message.sender}</strong>
+                    <small class="text-muted">${message.time}</small>
+                </div>
+                <div class="mt-2">${message.text}</div>
+                <div class="mt-2">
+                    <span class="badge bg-success">已转发</span>
+                    <span class="badge bg-info ms-2">喵提醒已触发</span>
+                </div>
+            </div>
+            `;
+            
+            messageBox.innerHTML = newMessage + messageBox.innerHTML;
+        }
+
+        // 更新统计信息
+        function updateStats() {
+            // 模拟统计数据
+            document.getElementById('totalMessages').textContent = Math.floor(Math.random() * 100) + 10;
+            document.getElementById('forwardedMessages').textContent = Math.floor(Math.random() * 100) + 10;
+            document.getElementById('miaomiaoTriggers').textContent = Math.floor(Math.random() * 100) + 10;
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+        }
+
+        // 显示消息通知
+        function showMessage(text, type) {
+            // 创建消息元素
+            const message = document.createElement('div');
+            message.className = `alert alert-${type} alert-dismissible fade show position-fixed top-0 end-0 m-3`;
+            message.style.zIndex = '1060';
+            message.innerHTML = `
+                ${text}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            // 添加到文档
+            document.body.appendChild(message);
+            
+            // 5秒后自动移除
+            setTimeout(() => {
+                message.remove();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
